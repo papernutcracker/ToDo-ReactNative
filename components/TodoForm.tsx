@@ -10,8 +10,8 @@ import {
 import { useTheme } from "../context/ThemeContext";
 
 interface TodoFormProps {
-  onAdd: (text: string) => Promise<boolean>;
-  loading: boolean;
+  onAdd: (text: string) => Promise<unknown>;
+  loading?: boolean;
 }
 
 export function TodoForm({ onAdd, loading }: TodoFormProps) {

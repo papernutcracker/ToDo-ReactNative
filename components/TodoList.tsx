@@ -11,8 +11,8 @@ import { TodoItem } from "./TodoItem";
 
 interface TodoListProps {
   todos: Todo[];
-  refreshing: boolean;
-  onRefresh: () => Promise<void>;
+  refreshing?: boolean;
+  onRefresh?: () => Promise<void>;
   onToggle: (id: string, completed: boolean) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onEdit: (id: string, text: string) => Promise<void>;
@@ -20,8 +20,8 @@ interface TodoListProps {
 
 export function TodoList({
   todos,
-  refreshing,
-  onRefresh,
+  refreshing = false,
+  onRefresh = async () => {},
   onToggle,
   onDelete,
   onEdit,

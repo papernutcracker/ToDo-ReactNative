@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -8,31 +8,31 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { api } from "../../convex/_generated/api";
 import { Header } from "../../components/Header";
 import { TodoForm } from "../../components/TodoForm";
 import { TodoList } from "../../components/TodoList";
 import { useTheme } from "../../context/ThemeContext";
-import { useTodos } from "../../context/TodoContext";
+import type { Todo } from "../../types";
+import type { Id } from "../../convex/_generated/dataModel";
 
 export default function TasksScreen() {
   const { colors } = useTheme();
-  const {
-    todos,
-    loading,
-    addTodo,
-    toggleTodo,
-    deleteTodo,
-    editTodo,
-    refreshTodos,
-  } = useTodos();
-  const [refreshing, setRefreshing] = useState(false);
-  const completedCount = todos.filter((todo) => todo.completed).length;
+  const convexTodos = useQuery(api.todos.getTodos);
+  const createTodo = useMutation(api.todos.createTodo);
+  const toggleTodo = useMutation(api.todos.toggleTodo);
+  const deleteTodo = useMutation(api.todos.deleteTodo);
+  const updateTodo = useMutation(api.todos.updateTodo);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await refreshTodos();
-    setRefreshing(false);
-  };
+  const todos: Todo[] =
+    convexTodos?.map((todo) => ({
+      id: todo._id,
+      text: todo.text,
+      completed: todo.isCompleted,
+      createdAt: todo.createdAt,
+    })) ?? [];
+
+  const completedCount = todos.filter((todo) => todo.completed).length;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
@@ -42,23 +42,33 @@ export default function TasksScreen() {
       >
         <View style={styles.content}>
           <Header totalCount={todos.length} completedCount={completedCount} />
-          <TodoForm onAdd={addTodo} loading={loading} />
+          <TodoForm
+            onAdd={async (text) => {
+              await createTodo({ text });
+              return true;
+            }}
+            loading={convexTodos === undefined}
+          />
 
-          {loading && todos.length === 0 ? (
+          {convexTodos === undefined ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color={colors.primary} />
               <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-                Завантаження справ...
+                Синхронізація з Convex...
               </Text>
             </View>
           ) : (
             <TodoList
               todos={todos}
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              onToggle={(id, completed) => toggleTodo(id, completed)}
-              onDelete={deleteTodo}
-              onEdit={editTodo}
+              onToggle={async (id) => {
+                await toggleTodo({ id: id as Id<"todos"> });
+              }}
+              onDelete={async (id) => {
+                await deleteTodo({ id: id as Id<"todos"> });
+              }}
+              onEdit={async (id, text) => {
+                await updateTodo({ id: id as Id<"todos">, text });
+              }}
             />
           )}
         </View>

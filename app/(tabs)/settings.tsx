@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import {
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -9,41 +11,83 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { useTheme } from "../../context/ThemeContext";
-import { useTodos } from "../../context/TodoContext";
+
+function showMessage(title: string, message: string) {
+  if (Platform.OS === "web") {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+}
+
+function confirmAction(title: string, message: string, onConfirm: () => void) {
+  if (Platform.OS === "web") {
+    if (window.confirm(`${title}\n\n${message}`)) {
+      onConfirm();
+    }
+    return;
+  }
+
+  Alert.alert(title, message, [
+    { text: "Скасувати", style: "cancel" },
+    { text: "Видалити", style: "destructive", onPress: onConfirm },
+  ]);
+}
 
 export default function SettingsScreen() {
   const { colors, isDarkMode, toggleTheme } = useTheme();
-  const { todos, clearCompleted, clearAll } = useTodos();
-  const completedCount = todos.filter((todo) => todo.completed).length;
+  const todos = useQuery(api.todos.getTodos);
+  const clearCompleted = useMutation(api.todos.clearCompleted);
+  const clearAll = useMutation(api.todos.clearAll);
+  const [isClearing, setIsClearing] = useState(false);
+  const completedCount =
+    todos?.filter((todo) => todo.isCompleted).length ?? 0;
+
+  const runClear = async (action: () => Promise<{ deletedCount: number }>) => {
+    setIsClearing(true);
+    try {
+      const result = await action();
+      showMessage("Успішно", `Видалено ${result.deletedCount} завдань`);
+    } catch (error) {
+      console.error("Не вдалося видалити завдання:", error);
+      showMessage("Помилка", "Не вдалося видалити завдання. Спробуйте ще раз.");
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   const confirmClearCompleted = () => {
-    if (completedCount === 0) {
-      Alert.alert("Немає виконаних завдань", "У списку немає завершених справ.");
+    if (!todos) {
+      showMessage("Зачекайте", "Завдання ще завантажуються.");
       return;
     }
-    Alert.alert(
+    if (completedCount === 0) {
+      showMessage("Немає виконаних завдань", "У списку немає завершених справ.");
+      return;
+    }
+    confirmAction(
       "Очистити виконані",
       "Видалити всі завершені завдання?",
-      [
-        { text: "Скасувати", style: "cancel" },
-        { text: "Видалити", style: "destructive", onPress: () => void clearCompleted() },
-      ],
+      () => void runClear(() => clearCompleted({})),
     );
   };
 
   const confirmClearAll = () => {
-    if (todos.length === 0) {
-      Alert.alert("Список порожній", "Видаляти нічого.");
+    if (!todos) {
+      showMessage("Зачекайте", "Завдання ще завантажуються.");
       return;
     }
-    Alert.alert(
+    if (todos.length === 0) {
+      showMessage("Список порожній", "Видаляти нічого.");
+      return;
+    }
+    confirmAction(
       "Видалити всі завдання",
       "Цю дію неможливо скасувати.",
-      [
-        { text: "Скасувати", style: "cancel" },
-        { text: "Видалити всі", style: "destructive", onPress: () => void clearAll() },
-      ],
+      () => void runClear(() => clearAll({})),
     );
   };
 
@@ -84,6 +128,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             style={styles.actionRow}
             onPress={confirmClearCompleted}
+            disabled={isClearing}
           >
             <Ionicons name="checkmark-done-outline" size={22} color={colors.success} />
             <Text style={[styles.actionText, { color: colors.text }]}>Очистити виконані</Text>
@@ -94,6 +139,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             style={styles.actionRow}
             onPress={confirmClearAll}
+            disabled={isClearing}
           >
             <Ionicons name="trash-outline" size={22} color={colors.danger} />
             <Text style={[styles.actionText, { color: colors.danger }]}>Видалити всі завдання</Text>

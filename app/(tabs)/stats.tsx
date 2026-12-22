@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { useTheme } from "../../context/ThemeContext";
-import { useTodos } from "../../context/TodoContext";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -30,11 +31,17 @@ function StatCard({ title, value, icon, color }: StatCardProps) {
 
 export default function StatsScreen() {
   const { colors } = useTheme();
-  const { todos } = useTodos();
-  const total = todos.length;
-  const completed = todos.filter((todo) => todo.completed).length;
-  const active = total - completed;
-  const progress = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const stats = useQuery(api.todos.getStats);
+
+  if (stats === undefined) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
@@ -45,10 +52,10 @@ export default function StatsScreen() {
         </Text>
 
         <View style={styles.grid}>
-          <StatCard title="Всього завдань" value={String(total)} icon="albums-outline" color={colors.primary} />
-          <StatCard title="Активні" value={String(active)} icon="time-outline" color="#d89b55" />
-          <StatCard title="Виконані" value={String(completed)} icon="checkmark-circle-outline" color={colors.success} />
-          <StatCard title="Прогрес" value={`${progress}%`} icon="trending-up-outline" color="#8a78c7" />
+          <StatCard title="Всього завдань" value={String(stats.total)} icon="albums-outline" color={colors.primary} />
+          <StatCard title="Активні" value={String(stats.active)} icon="time-outline" color="#d89b55" />
+          <StatCard title="Виконані" value={String(stats.completed)} icon="checkmark-circle-outline" color={colors.success} />
+          <StatCard title="Прогрес" value={`${stats.percentage}%`} icon="trending-up-outline" color="#8a78c7" />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -57,6 +64,7 @@ export default function StatsScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  loadingContainer: { alignItems: "center", flex: 1, justifyContent: "center" },
   content: {
     alignSelf: "center",
     maxWidth: 560,
