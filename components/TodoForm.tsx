@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useTheme } from "../context/ThemeContext";
 
 interface TodoFormProps {
   onAdd: (text: string) => Promise<boolean>;
@@ -14,6 +15,7 @@ interface TodoFormProps {
 }
 
 export function TodoForm({ onAdd, loading }: TodoFormProps) {
+  const { colors } = useTheme();
   const [text, setText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const trimmedText = text.trim();
@@ -37,12 +39,17 @@ export function TodoForm({ onAdd, loading }: TodoFormProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       <TextInput
         accessibilityLabel="Нове завдання"
-        style={styles.input}
+        style={[styles.input, { color: colors.text }]}
         placeholder="Додай нову справу..."
-        placeholderTextColor="#9aa39b"
+        placeholderTextColor={colors.textMuted}
         value={text}
         onChangeText={setText}
         onSubmitEditing={() => void handleSubmit()}
@@ -53,7 +60,14 @@ export function TodoForm({ onAdd, loading }: TodoFormProps) {
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Додати завдання"
-        style={[styles.button, (!trimmedText || disabled) && styles.buttonDisabled]}
+        style={[
+          styles.button,
+          { backgroundColor: colors.primary },
+          (!trimmedText || disabled) && {
+            backgroundColor: colors.textMuted,
+            opacity: 0.65,
+          },
+        ]}
         onPress={() => void handleSubmit()}
         disabled={!trimmedText || disabled}
         activeOpacity={0.8}
@@ -69,8 +83,6 @@ export function TodoForm({ onAdd, loading }: TodoFormProps) {
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    backgroundColor: "#ffffff",
-    borderColor: "#e9e9e2",
     borderRadius: 13,
     borderWidth: 1,
     flexDirection: "row",

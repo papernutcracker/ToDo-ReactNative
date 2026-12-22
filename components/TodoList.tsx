@@ -6,6 +6,7 @@ import {
   View,
 } from "react-native";
 import type { Todo } from "../types";
+import { useTheme } from "../context/ThemeContext";
 import { TodoItem } from "./TodoItem";
 
 interface TodoListProps {
@@ -25,6 +26,7 @@ export function TodoList({
   onDelete,
   onEdit,
 }: TodoListProps) {
+  const { colors } = useTheme();
   return (
     <FlatList
       style={styles.list}
@@ -40,7 +42,7 @@ export function TodoList({
       )}
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>
+          <Text style={[styles.emptyText, { color: colors.textMuted }]}>
             Список завдань порожній. Додайте нове завдання!
           </Text>
         </View>
@@ -55,8 +57,8 @@ export function TodoList({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void onRefresh()}
-          colors={["#578568"]}
-          tintColor="#578568"
+          colors={[colors.primary]}
+          tintColor={colors.primary}
         />
       }
     />

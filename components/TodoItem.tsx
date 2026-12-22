@@ -1,11 +1,7 @@
 import { useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../context/ThemeContext";
 import type { Todo } from "../types";
 
 interface TodoItemProps {
@@ -16,6 +12,7 @@ interface TodoItemProps {
 }
 
 export function TodoItem({ todo, onToggle, onDelete, onEdit }: TodoItemProps) {
+  const { colors } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(todo.text);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -47,22 +44,50 @@ export function TodoItem({ todo, onToggle, onDelete, onEdit }: TodoItemProps) {
   };
 
   return (
-    <View style={[styles.item, todo.completed && styles.completedItem]}>
+    <View
+      style={[
+        styles.item,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+        todo.completed && { opacity: 0.78 },
+      ]}
+    >
       <TouchableOpacity
         accessibilityRole="checkbox"
         accessibilityState={{ checked: todo.completed }}
         accessibilityLabel={`Позначити завдання: ${todo.text}`}
-        style={[styles.checkbox, todo.completed && styles.checkboxChecked]}
+        style={[
+          styles.checkbox,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.textMuted,
+          },
+          todo.completed && {
+            backgroundColor: colors.success,
+            borderColor: colors.success,
+          },
+        ]}
         onPress={() => void onToggle(todo.id, !todo.completed)}
         disabled={isUpdating}
       >
-        {todo.completed && <Text style={styles.checkmark}>✓</Text>}
+        {todo.completed && (
+          <Ionicons name="checkmark" size={15} color="#ffffff" />
+        )}
       </TouchableOpacity>
 
       {isEditing ? (
         <TextInput
           accessibilityLabel="Редагувати завдання"
-          style={styles.editInput}
+          style={[
+            styles.editInput,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.primary,
+              color: colors.text,
+            },
+          ]}
           value={editText}
           onChangeText={setEditText}
           onSubmitEditing={() => void handleSave()}
@@ -79,7 +104,14 @@ export function TodoItem({ todo, onToggle, onDelete, onEdit }: TodoItemProps) {
         />
       ) : (
         <Text
-          style={[styles.text, todo.completed && styles.completedText]}
+          style={[
+            styles.text,
+            { color: colors.text },
+            todo.completed && {
+              color: colors.textMuted,
+              textDecorationLine: "line-through",
+            },
+          ]}
           onPress={() => {
             setEditText(todo.text);
             setIsEditing(true);
@@ -94,24 +126,24 @@ export function TodoItem({ todo, onToggle, onDelete, onEdit }: TodoItemProps) {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Редагувати: ${todo.text}`}
-            style={styles.actionButton}
+            style={[styles.actionButton, { backgroundColor: colors.bg }]}
             onPress={() => {
               setEditText(todo.text);
               setIsEditing(true);
             }}
             disabled={isUpdating}
           >
-            <Text style={styles.editIcon}>✎</Text>
+            <Ionicons name="pencil-outline" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         )}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={`Видалити: ${todo.text}`}
-          style={styles.actionButton}
+          style={[styles.actionButton, { backgroundColor: colors.bg }]}
           onPress={() => void onDelete(todo.id)}
           disabled={isUpdating}
         >
-          <Text style={styles.deleteIcon}>×</Text>
+          <Ionicons name="trash-outline" size={18} color={colors.danger} />
         </TouchableOpacity>
       </View>
     </View>
